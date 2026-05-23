@@ -5,12 +5,15 @@ const supabase = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 const deviceId = cfg.DEFAULT_DEVICE_ID || "ham-audio-01";
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const AUDIO_BUCKET = "audio-files";
+const ONLINE_GRACE_MS = 150000;
 
 const $ = (id) => document.getElementById(id);
 let session = null;
 let activeCategory = "";
 let statusTimer = null;
+let filesTimer = null;
 let cachedFiles = [];
+let progressState = { elapsed: 0, duration: 0, playing: false, paused: true, at: Date.now() };
 
 function msg(id, text) {
   const el = $(id);
@@ -35,7 +38,7 @@ async function loadStatus() {
     .maybeSingle();
   if (error) return;
 
-  const isOnline = data?.online && data?.last_seen && Date.now() - new Date(data.last_seen).getTime() < 20000;
+  const isOnline = data?.online && data?.last_seen && Date.now() - new Date(data.last_seen).getTime() < ONLINE_GRACE_MS;
   const title = data?.title || "Bismillah";
   const path = data?.path || "/";
   $("onlinePill").textContent = isOnline ? "ONLINE" : "OFFLINE";
@@ -46,6 +49,16 @@ async function loadStatus() {
   $("miniTitle").textContent = title;
   $("miniSubtitle").textContent = path === "/" ? "Tilawah, Hadits & Kajian" : path;
   $("deviceTitle").textContent = deviceId;
+  const elapsed = Number(data?.elapsed || 0);
+  const duration = Number(data?.duration || 0);
+  progressState = {
+    elapsed,
+    duration,
+    playing: Boolean(data?.playing),
+    paused: Boolean(data?.paused),
+    at: Date.now()
+  };
+  renderProgress();
   if (data?.volume !== undefined) {
     $("volumeRange").value = data.volume;
     $("volumeLabel").textContent = `${Math.round((Number(data.volume) / 20) * 100)}%`;
@@ -105,6 +118,26 @@ function formatBytes(value) {
   return `${Math.round(size / 1024 / 1024)} MB`;
 }
 
+function formatTime(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds || 0)));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function renderProgress() {
+  let elapsed = progressState.elapsed;
+  if (progressState.playing && !progressState.paused) {
+    elapsed += Math.floor((Date.now() - progressState.at) / 1000);
+  }
+  if (progressState.duration > 0) elapsed = Math.min(elapsed, progressState.duration);
+  $("posTime").textContent = formatTime(elapsed);
+  $("durTime").textContent = formatTime(progressState.duration);
+  $("progressFill").style.width = progressState.duration > 0
+    ? `${Math.min(100, Math.round((elapsed / progressState.duration) * 100))}%`
+    : "0";
+}
+
 function renderFiles() {
   const term = ($("searchInput")?.value || "").trim().toLowerCase();
   const files = term
@@ -157,7 +190,9 @@ async function showDashboard() {
   await loadWifiScans();
   showView("library");
   clearInterval(statusTimer);
+  clearInterval(filesTimer);
   statusTimer = setInterval(loadStatus, 3000);
+  filesTimer = setInterval(loadFiles, 30000);
 }
 
 $("loginBtn").onclick = async () => {
@@ -295,3 +330,4 @@ $("uploadBtn").onclick = async () => {
 const { data } = await supabase.auth.getSession();
 session = data.session;
 if (session) showDashboard();
+setInterval(renderProgress, 1000);
