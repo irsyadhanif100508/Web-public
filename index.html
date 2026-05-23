@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HAM Maktabah</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="auth-shell" id="authCard">
+    <section class="auth-card">
+      <div class="brand-mark">
+        <span class="book-line"></span>
+        <strong>HAM<br>MAKTABAH</strong>
+      </div>
+      <h1>Masuk Maktabah</h1>
+      <p>Kontrol perangkat dari internet lewat Supabase.</p>
+      <input id="email" type="email" placeholder="Email">
+      <input id="password" type="password" placeholder="Password">
+      <div class="auth-actions">
+        <button class="btn accent" id="loginBtn">Login</button>
+        <button class="btn ghost" id="signupBtn">Daftar</button>
+      </div>
+      <div class="hint" id="authMsg"></div>
+    </section>
+  </main>
+
+  <section class="app hidden" id="dashboard">
+    <aside class="sidebar">
+      <div class="brand-mark">
+        <span class="book-line"></span>
+        <strong>HAM<br>MAKTABAH</strong>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="library"><span>⌂</span>Maktabah</button>
+        <button class="nav-item" data-view="queue"><span>☰</span>Antrian Tilawah</button>
+        <button class="nav-item" data-view="upload"><span>↥</span>Tambah Tilawah</button>
+      </nav>
+      <div class="nav-section">Koleksi</div>
+      <button class="nav-item muted" data-view="favorite"><span>♡</span>Favorit</button>
+      <button class="nav-item muted" data-view="device"><span>⚙</span>Device</button>
+      <button class="nav-item muted" id="logoutBtn"><span>↩</span>Logout</button>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <label class="search-box">
+          <span>⌕</span>
+          <input id="searchInput" type="search" placeholder="Cari tilawah atau kajian...">
+        </label>
+        <div class="status-pills">
+          <span id="onlinePill">Offline</span>
+          <span id="modePill">Mode -</span>
+          <span id="sdPill">SD -</span>
+          <button class="mode-btn" id="switchApBtn">Mode AP</button>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-art">
+          <div class="book-icon">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="hero-copy">
+          <div class="label">Sedang Diputar</div>
+          <h1 id="trackTitle">Bismillah</h1>
+          <p id="trackPath">MAKTABAH: /</p>
+        </div>
+        <div class="wave-bars" aria-hidden="true"></div>
+      </section>
+
+      <section class="toolbar">
+        <button class="round-play" data-cmd="toggle">▶</button>
+        <button class="resume-btn" data-cmd="resumeLast"><span>↺</span>Lanjutkan<br>Terakhir</button>
+        <button class="pill-btn" data-cat="Al-Quran">▯ Al-Quran</button>
+        <button class="pill-btn" data-cat="Dzikir">Dzikir</button>
+        <button class="pill-btn" data-cat="Kajian">Kajian</button>
+        <button class="pill-btn" data-view="upload">＋ Kategori Baru</button>
+        <button class="pill-btn" data-cmd="sleep30">◷ Tidur<br>30m</button>
+        <button class="pill-btn" data-cmd="timerOff">× Timer<br>Off</button>
+        <button class="restart-btn" id="restartBtn">Restart</button>
+      </section>
+
+      <section class="category-row" id="categoryRow"></section>
+
+      <section class="table-panel" id="libraryView">
+        <div class="table-head">
+          <span>#</span>
+          <span>Judul</span>
+          <span>Jenis</span>
+        </div>
+        <div class="file-list" id="fileList"></div>
+      </section>
+
+      <section class="utility-panel hidden" id="uploadView">
+        <h2>Tambah Tilawah</h2>
+        <p>Upload MP3/WAV ke Supabase Storage, maksimal 20 MB. ESP32 akan mengambil file saat online.</p>
+        <div class="form-grid">
+          <input id="uploadFile" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav">
+          <input id="uploadCategory" placeholder="Kategori tujuan, contoh: Al-Quran">
+          <button class="btn accent" id="uploadBtn">Upload untuk ESP32</button>
+        </div>
+        <div class="hint" id="uploadMsg">Siap menerima file tilawah.</div>
+      </section>
+
+      <section class="utility-panel hidden" id="deviceView">
+        <h2>Device</h2>
+        <p id="deviceTitle">ham-audio-01</p>
+        <div class="form-grid">
+          <button class="btn accent" id="scanWifiBtn">Scan Wi-Fi</button>
+          <select id="wifiList"></select>
+          <input id="wifiSsid" placeholder="SSID manual">
+          <input id="wifiPass" type="password" placeholder="Password Wi-Fi">
+          <button class="btn ghost" id="saveWifiBtn">Simpan Wi-Fi ke ESP32</button>
+        </div>
+        <div class="hint" id="wifiMsg">AP fallback tetap diperlukan jika Wi-Fi salah.</div>
+      </section>
+    </main>
+
+    <footer class="player">
+      <div class="player-now">
+        <div class="speaker-icon">♪</div>
+        <div>
+          <strong id="miniTitle">Bismillah</strong>
+          <small id="miniSubtitle">Tilawah, Hadits & Kajian</small>
+        </div>
+      </div>
+      <div class="player-center">
+        <div class="mini-controls">
+          <button data-cmd="shuffle">⌘</button>
+          <button data-cmd="prev">‹</button>
+          <button class="mini-play" data-cmd="toggle">▶</button>
+          <button data-cmd="next">›</button>
+          <button data-cmd="repeat">↻</button>
+        </div>
+        <div class="progress-row">
+          <span id="posTime">0:00</span>
+          <div class="progress"><span id="progressFill"></span></div>
+          <span id="durTime">0:00</span>
+        </div>
+      </div>
+      <div class="volume">
+        <span>⌕</span>
+        <input id="volumeRange" type="range" min="0" max="20" value="8">
+        <span id="volumeLabel">40%</span>
+      </div>
+    </footer>
+  </section>
+
+  <script src="./config.js"></script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

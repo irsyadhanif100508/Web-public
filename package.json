@@ -1,0 +1,9 @@
+{
+  "name": "ham-maktabah-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "mkdir -p dist && cp -R index.html main.js styles.css config.js dist/ && [ -f config.example.js ] && cp config.example.js dist/ || true",
+    "dev": "python3 -m http.server 5173"
+  }
+}
